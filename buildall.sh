@@ -336,3 +336,13 @@ SIMDUTF_VERSION=9.0.0 $SOURCE_DIR/source/simdutf/build.sh
 # CRoaring
 ################################################################################
 CROARING_VERSION=5.2.2 $SOURCE_DIR/source/croaring/build.sh
+
+# paimon-cpp
+################################################################################
+# libpaimon_impala.so bundles/hides Arrow, ORC, Protobuf, etc. glog comes from the
+# Impala toolchain package built above (same version Impala links).
+(
+  export GFLAGS_VERSION=2.2.0-p2
+  export GLOG_VERSION=0.6.0-p2
+  PAIMON_CPP_VERSION=0.4.0-p5 $SOURCE_DIR/source/paimon-cpp/build.sh
+)

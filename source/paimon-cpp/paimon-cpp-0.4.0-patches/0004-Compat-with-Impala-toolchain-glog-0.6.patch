@@ -1,0 +1,28 @@
+diff -ruN paimon-cpp-0.4.0/CMakeLists.txt paimon-cpp-0.4.0/CMakeLists.txt
+--- paimon-cpp-0.4.0/CMakeLists.txt	2026-11-17 21:26:16.367725985 +0800
++++ paimon-cpp-0.4.0/CMakeLists.txt	2026-11-17 21:26:20.299983742 +0800
+@@ -387,7 +387,12 @@
+ include_directories(SYSTEM ${TBB_INCLUDE_DIR})
+ 
+ include_directories(SYSTEM ${GLOG_INCLUDE_DIR})
+-add_compile_definitions("GLOG_USE_GLOG_EXPORT")
++# Bundled glog 0.7 needs GLOG_USE_GLOG_EXPORT. Impala's toolchain glog 0.6 breaks
++# when this is set (log_severity.h sees GLOG_EXPORT before export.h).
++if(NOT DEFINED PAIMON_glog_ACTUAL_SOURCE OR NOT "${PAIMON_glog_ACTUAL_SOURCE}" STREQUAL
++                                               "SYSTEM")
++    add_compile_definitions("GLOG_USE_GLOG_EXPORT")
++endif()
+ 
+ set(THREADS_PREFER_PTHREAD_FLAG ON)
+ find_package(Threads REQUIRED)
+diff -ruN paimon-cpp-0.4.0/src/paimon/common/logging/logging.cpp paimon-cpp-0.4.0/src/paimon/common/logging/logging.cpp
+--- paimon-cpp-0.4.0/src/paimon/common/logging/logging.cpp	2026-11-11 12:57:56.000000000 +0800
++++ paimon-cpp-0.4.0/src/paimon/common/logging/logging.cpp	2026-11-17 21:26:20.299983742 +0800
+@@ -28,7 +28,6 @@
+ #include <shared_mutex>
+ #include <utility>
+ 
+-#include "glog/log_severity.h"
+ #include "glog/logging.h"
+ #include "glog/raw_logging.h"
+ 

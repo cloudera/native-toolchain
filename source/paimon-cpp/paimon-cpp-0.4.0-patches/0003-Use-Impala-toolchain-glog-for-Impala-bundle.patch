@@ -1,0 +1,29 @@
+diff -ruN paimon-cpp-0.4.0/src/paimon/impala_bundle/CMakeLists.txt paimon-cpp-0.4.0/src/paimon/impala_bundle/CMakeLists.txt
+--- paimon-cpp-0.4.0/src/paimon/impala_bundle/CMakeLists.txt	2026-11-17 21:26:16.479733312 +0800
++++ paimon-cpp-0.4.0/src/paimon/impala_bundle/CMakeLists.txt	2026-11-17 21:26:19.055902064 +0800
+@@ -16,8 +16,9 @@
+ # under the License.
+ 
+ # libpaimon_impala.so: paimon core, the file format / file system plugins and all
+-# bundled third-party dependencies in one shared library. Only paimon:: symbols are
+-# exported (symbols.map), so the bundled Arrow/ORC/Protobuf/glog/... do not clash
++# bundled third-party dependencies (except Impala's toolchain glog) in one shared
++# library. Only paimon:: symbols are exported (symbols.map), so the bundled
++# Arrow/ORC/Protobuf/... do not clash
+ # with different versions of the same libraries in the embedding process.
+ 
+ if(APPLE OR MSVC)
+@@ -28,6 +29,13 @@
+             "PAIMON_BUILD_IMPALA_BUNDLE requires PAIMON_BUILD_STATIC=ON and PAIMON_BUILD_SHARED=OFF"
+     )
+ endif()
++if(NOT DEFINED PAIMON_glog_ACTUAL_SOURCE OR NOT "${PAIMON_glog_ACTUAL_SOURCE}" STREQUAL
++                                           "SYSTEM")
++    message(FATAL_ERROR
++            "PAIMON_BUILD_IMPALA_BUNDLE requires glog_SOURCE=SYSTEM so the bundle "
++            "uses Impala's toolchain glog instead of the bundled glog 0.7.x"
++    )
++endif()
+ 
+ set(PAIMON_IMPALA_BUNDLE_LIBS
+     paimon

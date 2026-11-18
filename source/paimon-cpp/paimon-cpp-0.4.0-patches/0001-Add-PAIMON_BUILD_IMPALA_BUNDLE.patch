@@ -1,0 +1,188 @@
+diff -ruN paimon-cpp-0.4.0/CMakeLists.txt paimon-cpp-0.4.0/CMakeLists.txt
+--- paimon-cpp-0.4.0/CMakeLists.txt	2026-11-11 12:57:56.000000000 +0800
++++ paimon-cpp-0.4.0/CMakeLists.txt	2026-11-17 22:00:00.856873456 +0800
+@@ -72,6 +72,9 @@
+ option(PAIMON_ENABLE_LUCENE "Whether to enable lucene index" OFF)
+ option(PAIMON_ENABLE_FULL_TEXT
+        "Whether to enable full-text global index (Rust FFI, experimental)" OFF)
++option(PAIMON_BUILD_IMPALA_BUNDLE
++       "Build libpaimon_impala.so: core, plugins and bundled dependencies in one library exporting only paimon:: symbols"
++       OFF)
+ option(PAIMON_ENABLE_REST
+        "Whether to enable the rest catalog (requires libcurl and OpenSSL)" OFF)
+ if(PAIMON_ENABLE_ORC)
+@@ -593,6 +596,9 @@
+ add_subdirectory(src/paimon/format/orc)
+ add_subdirectory(src/paimon/format/parquet)
+ add_subdirectory(src/paimon/format/avro)
++if(PAIMON_BUILD_IMPALA_BUNDLE)
++    add_subdirectory(src/paimon/impala_bundle)
++endif()
+ if(PAIMON_ENABLE_MOSAIC)
+     add_subdirectory(src/paimon/format/mosaic)
+ endif()
+diff -ruN paimon-cpp-0.4.0/cmake_modules/ThirdpartyToolchain.cmake paimon-cpp-0.4.0/cmake_modules/ThirdpartyToolchain.cmake
+--- paimon-cpp-0.4.0/cmake_modules/ThirdpartyToolchain.cmake	2026-11-11 12:57:56.000000000 +0800
++++ paimon-cpp-0.4.0/cmake_modules/ThirdpartyToolchain.cmake	2026-11-17 22:00:00.856873456 +0800
+@@ -2250,7 +2250,13 @@
+ 
+ macro(build_glog)
+     message(STATUS "Building glog from source")
+-    find_library(LIBUNWIND_LIBRARY NAMES unwind)
++    # The bundle must not depend on a system libunwind that the embedding process
++    # may not have.
++    if(PAIMON_BUILD_IMPALA_BUNDLE)
++        set(LIBUNWIND_LIBRARY OFF)
++    else()
++        find_library(LIBUNWIND_LIBRARY NAMES unwind)
++    endif()
+ 
+     set(GLOG_PREFIX "${CMAKE_CURRENT_BINARY_DIR}/glog_ep-install")
+     set(GLOG_INCLUDE_DIR "${GLOG_PREFIX}/include")
+diff -ruN paimon-cpp-0.4.0/src/paimon/common/global_index/CMakeLists.txt paimon-cpp-0.4.0/src/paimon/common/global_index/CMakeLists.txt
+--- paimon-cpp-0.4.0/src/paimon/common/global_index/CMakeLists.txt	2026-11-11 12:57:56.000000000 +0800
++++ paimon-cpp-0.4.0/src/paimon/common/global_index/CMakeLists.txt	2026-11-17 22:00:00.856873456 +0800
+@@ -36,6 +36,13 @@
+     scored_global_index_result_utils.cpp
+     union_global_index_reader.cpp)
+ 
++# These sources are also compiled into libpaimon. The bundle links both archives into
++# one library, where the second copy would be a duplicate definition.
++if(PAIMON_BUILD_IMPALA_BUNDLE)
++    list(REMOVE_ITEM PAIMON_GLOBAL_INDEX_SRC offset_global_index_reader.cpp
++         union_global_index_reader.cpp scored_global_index_result_utils.cpp)
++endif()
++
+ add_paimon_lib(paimon_global_index
+                SOURCES
+                ${PAIMON_GLOBAL_INDEX_SRC}
+diff -ruN paimon-cpp-0.4.0/src/paimon/impala_bundle/CMakeLists.txt paimon-cpp-0.4.0/src/paimon/impala_bundle/CMakeLists.txt
+--- paimon-cpp-0.4.0/src/paimon/impala_bundle/CMakeLists.txt	1970-01-01 08:00:00.000000000 +0800
++++ paimon-cpp-0.4.0/src/paimon/impala_bundle/CMakeLists.txt	2026-11-17 22:00:00.880873179 +0800
+@@ -0,0 +1,102 @@
++# Licensed to the Apache Software Foundation (ASF) under one
++# or more contributor license agreements.  See the NOTICE file
++# distributed with this work for additional information
++# regarding copyright ownership.  The ASF licenses this file
++# to you under the Apache License, Version 2.0 (the
++# "License"); you may not use this file except in compliance
++# with the License.  You may obtain a copy of the License at
++#
++#   http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing,
++# software distributed under the License is distributed on an
++# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
++# KIND, either express or implied.  See the License for the
++# specific language governing permissions and limitations
++# under the License.
++
++# libpaimon_impala.so: paimon core, the file format / file system plugins and all
++# bundled third-party dependencies in one shared library. Only paimon:: symbols are
++# exported (symbols.map), so the bundled Arrow/ORC/Protobuf/glog/... do not clash
++# with different versions of the same libraries in the embedding process.
++
++if(APPLE OR MSVC)
++    message(FATAL_ERROR "PAIMON_BUILD_IMPALA_BUNDLE is only supported on Linux")
++endif()
++if(NOT PAIMON_BUILD_STATIC OR PAIMON_BUILD_SHARED)
++    message(FATAL_ERROR
++            "PAIMON_BUILD_IMPALA_BUNDLE requires PAIMON_BUILD_STATIC=ON and PAIMON_BUILD_SHARED=OFF"
++    )
++endif()
++
++set(PAIMON_IMPALA_BUNDLE_LIBS
++    paimon
++    paimon_file_index
++    paimon_global_index
++    paimon_local_file_system
++    paimon_blob_file_format
++    paimon_parquet_file_format)
++if(PAIMON_ENABLE_ORC)
++    list(APPEND PAIMON_IMPALA_BUNDLE_LIBS paimon_orc_file_format)
++endif()
++if(PAIMON_ENABLE_AVRO)
++    list(APPEND PAIMON_IMPALA_BUNDLE_LIBS paimon_avro_file_format)
++endif()
++if(PAIMON_ENABLE_LUCENE)
++    list(APPEND PAIMON_IMPALA_BUNDLE_LIBS paimon_lucene_index)
++endif()
++if(PAIMON_ENABLE_LUMINA OR PAIMON_ENABLE_JINDO)
++    message(FATAL_ERROR "Lumina and Jindo are prebuilt shared libraries and cannot be bundled"
++    )
++endif()
++
++# paimon objects are linked directly rather than from their archives: plugins register
++# through static initializers, so every object is needed, and --exclude-libs,ALL must
++# only hide the third-party archives. The *_static libraries are linked after the
++# objects solely to pull in their third-party dependencies.
++set(PAIMON_IMPALA_BUNDLE_OBJECTS)
++set(PAIMON_IMPALA_BUNDLE_STATIC_LIBS)
++foreach(_lib IN LISTS PAIMON_IMPALA_BUNDLE_LIBS)
++    list(APPEND PAIMON_IMPALA_BUNDLE_OBJECTS $<TARGET_OBJECTS:${_lib}_objlib>)
++    list(APPEND PAIMON_IMPALA_BUNDLE_STATIC_LIBS ${_lib}_static)
++endforeach()
++
++add_library(paimon_impala SHARED paimon_impala_bundle.cpp ${PAIMON_IMPALA_BUNDLE_OBJECTS})
++target_link_libraries(paimon_impala PRIVATE ${PAIMON_IMPALA_BUNDLE_STATIC_LIBS})
++target_link_options(paimon_impala
++                    PRIVATE
++                    -Wl,--exclude-libs,ALL
++                    -Wl,-Bsymbolic
++                    -Wl,--gc-sections
++                    -Wl,-z,defs
++                    ${PAIMON_VERSION_SCRIPT_FLAGS})
++set_target_properties(paimon_impala
++                      PROPERTIES OUTPUT_NAME paimon_impala
++                                 LIBRARY_OUTPUT_DIRECTORY
++                                 "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}"
++                                 INSTALL_RPATH "\$ORIGIN")
++
++install(TARGETS paimon_impala
++        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
++                COMPONENT paimon_impala)
++install(DIRECTORY ${PROJECT_SOURCE_DIR}/include/
++        DESTINATION "include"
++        COMPONENT paimon_impala
++        FILES_MATCHING
++        PATTERN "*.h")
++if(PAIMON_ENABLE_LUCENE)
++    # The Lucene full-text index tokenizes with jieba, which loads these dictionaries at
++    # runtime from the directory named by PAIMON_JIEBA_DICT_DIR.
++    install(DIRECTORY ${JIEBA_DICT_DIR}/
++            DESTINATION ${PAIMON_DICT_DEST}
++            COMPONENT paimon_impala
++            FILES_MATCHING
++            PATTERN "jieba.dict.utf8"
++            PATTERN "hmm_model.utf8"
++            PATTERN "idf.utf8"
++            PATTERN "stop_words.utf8"
++            PATTERN "user.dict.utf8"
++            PATTERN "pos_dict"
++            PATTERN ".git*" EXCLUDE
++            PATTERN "*.md" EXCLUDE)
++endif()
+diff -ruN paimon-cpp-0.4.0/src/paimon/impala_bundle/paimon_impala_bundle.cpp paimon-cpp-0.4.0/src/paimon/impala_bundle/paimon_impala_bundle.cpp
+--- paimon-cpp-0.4.0/src/paimon/impala_bundle/paimon_impala_bundle.cpp	1970-01-01 08:00:00.000000000 +0800
++++ paimon-cpp-0.4.0/src/paimon/impala_bundle/paimon_impala_bundle.cpp	2026-11-17 22:00:00.880873179 +0800
+@@ -0,0 +1,20 @@
++/*
++ * Licensed to the Apache Software Foundation (ASF) under one
++ * or more contributor license agreements.  See the NOTICE file
++ * distributed with this work for additional information
++ * regarding copyright ownership.  The ASF licenses this file
++ * to you under the Apache License, Version 2.0 (the
++ * "License"); you may not use this file except in compliance
++ * with the License.  You may obtain a copy of the License at
++ *
++ *   http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing,
++ * software distributed under the License is distributed on an
++ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
++ * KIND, either express or implied.  See the License for the
++ * specific language governing permissions and limitations
++ * under the License.
++ */
++
++// Intentionally empty: libpaimon_impala.so is assembled from whole static archives.

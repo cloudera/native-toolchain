@@ -1,0 +1,27 @@
+diff -ruN paimon-cpp-0.4.0/cmake_modules/ThirdpartyToolchain.cmake paimon-cpp-0.4.0/cmake_modules/ThirdpartyToolchain.cmake
+--- paimon-cpp-0.4.0/cmake_modules/ThirdpartyToolchain.cmake	2026-11-17 21:26:16.415729125 +0800
++++ paimon-cpp-0.4.0/cmake_modules/ThirdpartyToolchain.cmake	2026-11-17 21:26:21.488061844 +0800
+@@ -1979,6 +1979,14 @@
+         "${ARROW_PREFIX}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}parquet${CMAKE_STATIC_LIBRARY_SUFFIX}"
+     )
+ 
++    # Impala bundle: avoid vulnerable bundled Brotli (CVE-2026-111497); brotli codec
++    # is optional (default file/manifest compression is zstd).
++    if(PAIMON_BUILD_IMPALA_BUNDLE)
++        set(PAIMON_ARROW_WITH_BROTLI OFF)
++    else()
++        set(PAIMON_ARROW_WITH_BROTLI ON)
++    endif()
++
+     set(ARROW_CMAKE_ARGS
+         ${EP_COMMON_CMAKE_ARGS}
+         "-DCMAKE_INSTALL_PREFIX=${ARROW_PREFIX}"
+@@ -2006,7 +2014,7 @@
+         -DARROW_WITH_LZ4=ON
+         -DARROW_WITH_ZSTD=ON
+         -DARROW_WITH_BZ2=OFF
+-        -DARROW_WITH_BROTLI=ON
++        -DARROW_WITH_BROTLI=${PAIMON_ARROW_WITH_BROTLI}
+         -Dzstd_SOURCE=SYSTEM
+         -DSnappy_SOURCE=SYSTEM
+         -Dlz4_SOURCE=SYSTEM
