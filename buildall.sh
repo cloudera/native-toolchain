@@ -162,6 +162,7 @@ LZ4_VERSION=1.9.4 $SOURCE_DIR/source/lz4/build.sh
 ################################################################################
 ZSTD_VERSION=1.5.2 $SOURCE_DIR/source/zstd/build.sh
 ZSTD_VERSION=1.5.5 $SOURCE_DIR/source/zstd/build.sh
+ZSTD_VERSION=1.6.0 $SOURCE_DIR/source/zstd/build.sh
 
 ################################################################################
 # Build re2
@@ -253,7 +254,7 @@ TPC_DS_VERSION=2.1.0-p1 $SOURCE_DIR/source/tpc-ds/build.sh
   export PROTOBUF_VERSION=3.21.9-p1
   export SNAPPY_VERSION=1.1.8
   export ZLIB_VERSION=1.3.1
-  export ZSTD_VERSION=1.5.2
+  export ZSTD_VERSION=1.6.0
   ORC_VERSION=1.7.9-p12 $SOURCE_DIR/source/orc/build.sh
 )
 
@@ -290,7 +291,7 @@ if [[ "$ARCH_NAME" == "aarch64" ]]; then
     export PROTOBUF_VERSION=3.21.9-p1
     export SNAPPY_VERSION=1.1.8
     export ZLIB_VERSION=1.3.1
-    export ZSTD_VERSION=1.5.2
+    export ZSTD_VERSION=1.6.0
     HADOOP_CLIENT_VERSION=3.3.6-p3 $SOURCE_DIR/source/hadoop-client/build.sh
   )
 fi
