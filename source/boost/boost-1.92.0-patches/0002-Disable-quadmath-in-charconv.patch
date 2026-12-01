@@ -1,0 +1,27 @@
+diff -Naur boost_1_92_0/libs/charconv/build/Jamfile boost_1_92_0.mod/libs/charconv/build/Jamfile
+--- boost_1_92_0/libs/charconv/build/Jamfile	2026-12-01 09:31:31.604078505 -0800
++++ boost_1_92_0.mod/libs/charconv/build/Jamfile	2026-12-01 09:31:31.631078550 -0800
+@@ -12,8 +12,6 @@
+ 
+ local SOURCES = from_chars.cpp to_chars.cpp ;
+ 
+-lib quadmath ;
+-
+ lib boost_charconv
+ 
+   # sources
+@@ -24,7 +22,6 @@
+     <define>BOOST_CHARCONV_SOURCE=1
+ 
+     [ requires cxx11_variadic_templates cxx11_decltype ]
+-    [ check-target-builds ../config//has_float128 "GCC libquadmath and __float128 support" : <library>"quadmath" <define>BOOST_CHARCONV_HAS_QUADMATH ]
+ 
+   # default-build
+   :
+@@ -32,6 +29,4 @@
+   # usage-requirements
+   : <link>shared:<define>BOOST_CHARCONV_DYN_LINK=1
+     <define>BOOST_CHARCONV_NO_LIB=1
+-
+-    [ check-target-builds ../config//has_float128 "GCC libquadmath and __float128 support" : <library>"quadmath" <define>BOOST_CHARCONV_HAS_QUADMATH ]
+ ;

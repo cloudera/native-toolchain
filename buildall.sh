@@ -51,7 +51,7 @@ MOLD_VERSION=2.42.1 $SOURCE_DIR/source/mold/build.sh
 ################################################################################
 # Boost
 ################################################################################
-BOOST_VERSION=1.92.0-p1 $SOURCE_DIR/source/boost/build.sh
+BOOST_VERSION=1.92.0-p2 $SOURCE_DIR/source/boost/build.sh
 
 ################################################################################
 # Build BZip2
@@ -118,7 +118,7 @@ CLOUDFLAREZLIB_VERSION=7aa510344e $SOURCE_DIR/source/cloudflarezlib/build.sh
 #  * depends on boost, zlib and openssl
 ################################################################################
 (
-  export BOOST_VERSION=1.92.0-p1
+  export BOOST_VERSION=1.92.0-p2
   export ZLIB_VERSION=1.3.1
   THRIFT_VERSION=0.11.0-p5 $SOURCE_DIR/source/thrift/build.sh
   THRIFT_VERSION=0.16.0-p8 $SOURCE_DIR/source/thrift/build.sh
@@ -225,7 +225,7 @@ FLATBUFFERS_VERSION=1.9.0-p2 $SOURCE_DIR/source/flatbuffers/build.sh
 # Build Kudu
 ################################################################################
 (
-  export BOOST_VERSION=1.92.0-p1
+  export BOOST_VERSION=1.92.0-p2
   export MOLD_VERSION=2.42.1
   # branch master, 22 Sept 2026
   export KUDU_VERSION=faa920b83
